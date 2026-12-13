@@ -145,3 +145,19 @@ creates their own bot with @BotFather, pastes its token into the app
 Daily reminder toggle/time included. The bot backend lives in
 [`bot/`](bot/README.md): daily reminder, word of the day, in-Telegram
 quiz, add words by message, streak.
+
+## macOS (MacBook)
+
+Ready-made Mac apps are in Releases:
+
+- `Salva-Leitner-mac-arm64.zip` — Apple Silicon Macs (M1/M2/M3/M4)
+- `Salva-Leitner-mac-x64.zip` — Intel Macs
+
+Unzip, move **Salva Leitner.app** to Applications, and open it.
+The app is not notarized by Apple, so on first launch macOS may warn
+about an unidentified developer: right-click the app → **Open** →
+**Open** again (or System Settings → Privacy & Security → Open Anyway).
+Your words are stored locally in the app, same as the web version.
+
+To build it yourself: `cd desktop && npm install && npm run pack:mac-arm64`
+(or `pack:mac-x64` for Intel).
