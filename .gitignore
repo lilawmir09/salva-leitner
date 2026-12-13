@@ -1,0 +1,28 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Backups and exports
+*.bak
+*.bak-*
+leitner-backup-*.json
+
+# Logs
+*.log
+
+# Secrets / local data — never publish
+.env
+*.env
+bot/data.json
+bot/__pycache__/
+
+# Private reference material and working screenshots (never publish)
+reference/
+shots/
+
+# Release binaries (attach to a GitHub Release, do not commit)
+release/
+*.apk
+*.idsig
