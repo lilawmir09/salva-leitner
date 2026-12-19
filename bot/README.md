@@ -30,3 +30,12 @@ library — no packages to install.
 Data is stored in `data.json` next to `bot.py` (created on first run,
 git-ignored). The daily reminder is sent once per day at/after
 `REMINDER_TIME` to every chat that has talked to the bot.
+
+## In-app reminder (no server)
+The app itself can send the daily reminder through each user's own bot:
+paste the token in Settings, press connect, send /start to the bot,
+press connect again — the app learns the chat id, sends a test message,
+and then sends the due-words reminder at the chosen time whenever the
+app is open (catching up later the same day if it was closed).
+This `bot.py` remains the always-on option (quiz/word-of-day in Telegram)
+for anyone who can keep a small Python process running.

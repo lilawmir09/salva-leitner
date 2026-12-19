@@ -33,11 +33,14 @@ def load():
         try:
             return json.loads(DATA_FILE.read_text(encoding="utf-8"))
         except Exception:
-            pass
+            try: DATA_FILE.replace(DATA_FILE.with_suffix(".json.corrupt"))
+            except Exception: pass
     return {"chats": {}}
 
 def save(data):
-    DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp = DATA_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(DATA_FILE)  # atomic: a crash never truncates data.json
 
 def chat_state(data, chat_id):
     c = data["chats"].setdefault(str(chat_id), {
@@ -102,14 +105,16 @@ def start_quiz(chat_id, c):
     w = random.choice(pool)
     others = random.sample([x for x in c["words"] if x is not w],
                              min(3, len(c["words"]) - 1))
-    options = [w["meaning"]] + [o["meaning"] for o in others]
+    options = list(dict.fromkeys([w["meaning"]] + [o["meaning"] for o in others]))
     random.shuffle(options)
-    c["quiz"] = {"word": w["word"], "answer": w["meaning"]}
-    kb = [[{"text": o, "callback_data": f"quiz:{i}:{o}"}] for i, o in enumerate(options)]
+    c["quiz"] = {"word": w["word"], "answer": w["meaning"], "options": options}
+    kb = [[{"text": o, "callback_data": f"quiz:{i}"}] for i, o in enumerate(options)]
     send(chat_id, f"معنی این لغت چیه؟\n\n<b>{w['word']}</b>".replace("<b>", "").replace("</b>", ""), kb)
 
 def handle_message(msg):
     chat_id, text = msg["chat"]["id"], (msg.get("text") or "").strip()
+    if text.startswith("/") and "@" in text.split()[0]:
+        text = text.split("@", 1)[0] + (" " + text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else "")
     if not text:
         return
     with _lock:
@@ -140,7 +145,7 @@ def add_word(chat_id, c, raw):
         word, meaning = [x.strip() for x in raw.split(" - ", 1)]
     else:
         word, meaning = raw.strip(), ""
-    if not word:
+    if not word or len(word) > 60:
         send(chat_id, "لغت رو بفرست، مثلاً: courage")
         return
     if any(w["word"].lower() == word.lower() for w in c["words"]):
@@ -156,7 +161,9 @@ def handle_callback(cb):
     with _lock:
         data = load(); c = chat_state(data, chat_id)
         if data_cb.startswith("quiz:") and c.get("quiz"):
-            chosen = data_cb.split(":", 2)[2]
+            opts = c["quiz"].get("options") or []
+            try: chosen = opts[int(data_cb.split(":")[1])]
+            except Exception: chosen = ""
             word, answer = c["quiz"]["word"], c["quiz"]["answer"]
             rec = next((w for w in c["words"] if w["word"] == word), None)
             if chosen == answer:
@@ -187,6 +194,8 @@ def reminder_loop():
                     for chat_id, c in data["chats"].items():
                         if c.get("reminded_on") != str(date.today()):
                             due = due_words(c)
+                            if not due:
+                                c["reminded_on"] = str(date.today()); continue
                             w = word_of_day(c["words"])
                             msg = f"صبح بخیر! امروز {len(due)} لغت برای مرور داری 📚"
                             if w:
@@ -205,8 +214,14 @@ def reminder_loop():
 def main():
     if not TOKEN:
         raise SystemExit("TELEGRAM_BOT_TOKEN env var is required.")
+    me = api("getMe")
+    if not me.get("ok"):
+        raise SystemExit("Bot token rejected by Telegram (getMe failed).")
+    print("Bot: @" + me["result"].get("username", "?"))
+    try: api("deleteWebhook")  # polling and webhook cannot coexist
+    except Exception: pass
     threading.Thread(target=reminder_loop, daemon=True).start()
-    offset = None
+    offset = -1  # skip backlog accumulated while offline
     print("Salva Leitner bot running…")
     while True:
         try:
