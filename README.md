@@ -146,6 +146,18 @@ Daily reminder toggle/time included. The bot backend lives in
 [`bot/`](bot/README.md): daily reminder, word of the day, in-Telegram
 quiz, add words by message, streak.
 
+## Windows
+
+Ready-made Windows app is in Releases:
+
+- `Salva-Leitner-windows-x64.zip` — Windows 10/11 (64-bit)
+
+Unzip it, open the **Salva Leitner** folder and run **Leitner.exe**.
+No installation needed. The app is not code-signed, so on first launch
+Windows SmartScreen may warn about an unknown publisher: click
+**More info** → **Run anyway**. Your words are stored locally in the app,
+same as the web version.
+
 ## macOS (MacBook)
 
 Ready-made Mac apps are in Releases:
