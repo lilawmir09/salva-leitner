@@ -936,15 +936,15 @@ var FETCHOPT={mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'};
 function googleSingle(client,word,sl,tl,viaProxy){
  var url='https://translate.googleapis.com/translate_a/single?client='+client+'&sl='+sl+'&tl='+tl+'&dt=t&dt=at&dt=bd&dt=md&q='+encodeURIComponent(word);
  if(viaProxy)url='https://proxy.cors.dev/'+url;
- return withTimeout(fetch(url,FETCHOPT).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}),7000).then(parseGoogle);
+ return withTimeout(fetch(url,FETCHOPT).then(function(r){if(!r.ok)throw new Error(r.status);return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),7000).then(parseGoogle);
 }
 function dictChrome(word,sl,tl){
  var url='https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl='+sl+'&tl='+tl+'&q='+encodeURIComponent(word);
- return withTimeout(fetch(url,FETCHOPT).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}),7000)
+ return withTimeout(fetch(url,FETCHOPT).then(function(r){if(!r.ok)throw new Error(r.status);return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),7000)
  .then(function(j){var main=Array.isArray(j)?String(j[0]||'').trim():'';return{main:main,alts:[],posGroups:[],pos:''};});
 }
 function mymem(word,sl,tl){
- return withTimeout(fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(word)+'&langpair='+sl+'|'+tl,FETCHOPT).then(function(r){return r.json();}),7000)
+ return withTimeout(fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(word)+'&langpair='+sl+'|'+tl,FETCHOPT).then(function(r){return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),7000)
  .then(function(j){
   var t=(j&&j.responseData&&j.responseData.translatedText)||'';
   var alts=[];
@@ -1013,7 +1013,7 @@ function translateRace(word,sl,tl){
 }
 function gtx(word,sl,tl){return translateRace(word,sl,tl);}
 function dictApi(word){
- return withTimeout(fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word),FETCHOPT).then(function(r){return r.json();}),9000)
+ return withTimeout(fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word),FETCHOPT).then(function(r){return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),9000)
  .then(function(entries){return Array.isArray(entries)?entries:[];}).catch(function(){return[];});
 }
 function fetchMeaning(rawWord){
@@ -1060,7 +1060,7 @@ function fetchMeaning(rawWord){
  });
 }
 function datamuse(rel,word){
- return withTimeout(fetch('https://api.datamuse.com/words?'+rel+'='+encodeURIComponent(word)+'&max=8',FETCHOPT).then(function(r){return r.json();}),10000)
+ return withTimeout(fetch('https://api.datamuse.com/words?'+rel+'='+encodeURIComponent(word)+'&max=8',FETCHOPT).then(function(r){return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),10000)
  .then(function(j){return Array.isArray(j)?j.map(function(x){return x.word;}):[];}).catch(function(){return[];});
 }
 
@@ -1231,11 +1231,11 @@ function fetchClipSearch(word){
   return withTimeout(fetch(url,ctl?{signal:ctl.signal}:undefined).then(function(r){
    if(timer)clearTimeout(timer);
    if(!r.ok)throw new Error('http '+r.status);
-   return r.json();
+   return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});
   }),12000);
  }
  /* Race direct + proxy in parallel: first success wins, no serial wait. */
- var urls=[target,'https://proxy.cors.dev/'+target];
+ var urls=[target,'https://proxy.cors.dev/'+target,'https://api.allorigins.win/raw?url='+encodeURIComponent(target),'https://corsproxy.io/?url='+encodeURIComponent(target)];
  return new Promise(function(resolve,reject){
   var left=urls.length;
   urls.forEach(function(u){
@@ -1320,6 +1320,7 @@ function wireClipCards(container,word){
   var overlay=card.querySelector('.playcirc');
   overlay.onclick=function(){playAt(i,false);};
   video.addEventListener('error',function(){
+   if(!video.dataset.proxied){video.dataset.proxied='1';video.src=video.src.split('?')[0]+'?retry='+Date.now();video.load();return;}
    overlay.style.display='none';
    toast('این کلیپ لود نشد؛ اینترنت را چک کن');
   });
@@ -1369,7 +1370,7 @@ function loadMovieClips(word,container,w){
 }
 function fetchAudioExamples(word){
  var url='https://api.tatoeba.org/unstable/sentences?lang=eng&q='+encodeURIComponent(word)+'&sort=relevance';
- return withTimeout(fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}),15000)
+ return withTimeout(fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),15000)
  .then(function(j){
   var rows=(j&&j.data)||[];
   var stem=word.toLowerCase();
@@ -1410,7 +1411,7 @@ function loadAudioFeed(word,container,w){
 function fetchWordImage(word){
  var q=encodeURIComponent(word);
  var wiki='https://en.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch='+q+'&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=700&origin=*';
- return withTimeout(fetch(wiki,FETCHOPT).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}),8000)
+ return withTimeout(fetch(wiki,FETCHOPT).then(function(r){if(!r.ok)throw new Error(r.status);return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),8000)
  .then(function(j){
   var pages=(j&&j.query&&j.query.pages)?Object.keys(j.query.pages).map(function(k){return j.query.pages[k];}):[];
   pages.sort(function(a,b){return (a.index||9)-(b.index||9);});
@@ -1421,7 +1422,7 @@ function fetchWordImage(word){
  })
  .catch(function(){
   var ov='https://api.openverse.org/v1/images/?q='+q+'&page_size=8&license=cc0,by,by-sa&mature=false&filter_dead=false';
-  return withTimeout(fetch(ov,FETCHOPT).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}),8000)
+  return withTimeout(fetch(ov,FETCHOPT).then(function(r){if(!r.ok)throw new Error(r.status);return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),8000)
   .then(function(j){
    var rows=((j&&j.results)||[]).filter(function(x){return x&&x.url;});
    var stem=word.toLowerCase();
@@ -1551,7 +1552,7 @@ function fetchSuggestions(q){
  q=q.toLowerCase();
  if(sugCache[q])return Promise.resolve(sugCache[q]);
  var url='https://api.datamuse.com/words?sp='+encodeURIComponent(q)+'*&md=f&max=40';
- return withTimeout(fetch(url,FETCHOPT).then(function(r){return r.json();}),7000)
+ return withTimeout(fetch(url,FETCHOPT).then(function(r){return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),7000)
  .then(function(j){
   var rows=(Array.isArray(j)?j:[]).filter(function(x){return /^[a-z][a-z'-]*$/.test(x.word)&&x.word.indexOf(q)===0;});
   rows.forEach(function(x){x.f=0;(x.tags||[]).forEach(function(t){if(t.indexOf('f:')===0)x.f=parseFloat(t.slice(2))||0;});});
@@ -1560,7 +1561,7 @@ function fetchSuggestions(q){
   if(out.length)sugCache[q]=out;
   return out;
  }).catch(function(){
-  return withTimeout(fetch('https://api.datamuse.com/sug?s='+encodeURIComponent(q)+'&max=6',FETCHOPT).then(function(r){return r.json();}),7000)
+  return withTimeout(fetch('https://api.datamuse.com/sug?s='+encodeURIComponent(q)+'&max=6',FETCHOPT).then(function(r){return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});}),7000)
   .then(function(j){return (Array.isArray(j)?j:[]).map(function(x){return x.word;}).slice(0,6);})
   .catch(function(){return[];});
  });
@@ -1879,7 +1880,7 @@ function init(){
   var t=(S.state.settings.botToken||'').trim();
   if(!/^\d+:[A-Za-z0-9_-]+$/.test(t))return Promise.reject(new Error('bad-token'));
   return fetch('https://api.telegram.org/bot'+t+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params||{})})
-   .then(function(r){return r.json();});
+   .then(function(r){return r.text().then(function(t){try{return JSON.parse(t);}catch(e){throw new Error('bad json');}});});
  }
  function botReminderText(){
   var due=C.dueWords(S.state,C.dayStr());
