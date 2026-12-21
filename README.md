@@ -158,6 +158,16 @@ Windows SmartScreen may warn about an unknown publisher: click
 **More info** → **Run anyway**. Your words are stored locally in the app,
 same as the web version.
 
+## Install (Windows)
+
+Download `Salva-Leitner-Setup-1.0.0.exe` from the
+[Releases](https://github.com/lilawmir09/salva-leitner/releases) page and
+run it. It installs with one click, puts a **Salva Leitner** icon on your
+desktop, and opens the app. No zip to extract and nothing else to set up.
+Windows may show a SmartScreen warning because the installer is not code
+signed; choose **More info** then **Run anyway** if you trust this release.
+Your words are stored locally in the app, same as the web version.
+
 ## macOS (MacBook)
 
 Ready-made Mac apps are in Releases:
